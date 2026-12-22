@@ -1,4 +1,4 @@
-const CACHE='smartej11-static-v1';
+const CACHE='smartej11-static-v2';
 const CORE=['./','./index.html','./arena.html','./admin.html','./auth.html','./manifest.webmanifest','./icons/icon.svg'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(CORE)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim())));
