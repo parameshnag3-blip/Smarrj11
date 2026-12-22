@@ -78,3 +78,40 @@ create policy "points read own" on public.arena_points for select to authenticat
 
 -- Admin privileges must be checked server-side using trusted auth claims or a
 -- private server-managed role table. Never grant admin by editing a public profile.
+
+-- Create a profile automatically when a user signs up.
+create or replace function public.handle_new_user()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  insert into public.profiles (id, display_name)
+  values (new.id, coalesce(nullif(new.raw_user_meta_data ->> 'display_name', ''), 'Fan'))
+  on conflict (id) do nothing;
+  return new;
+end;
+$$;
+
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created
+  after insert on auth.users
+  for each row execute procedure public.handle_new_user();
+
+-- Keep fantasy-team updated_at reliable for future server-backed sync.
+create or replace function public.set_updated_at()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  new.updated_at = now();
+  return new;
+end;
+$$;
+
+drop trigger if exists set_fantasy_teams_updated_at on public.fantasy_teams;
+create trigger set_fantasy_teams_updated_at
+  before update on public.fantasy_teams
+  for each row execute procedure public.set_updated_at();
